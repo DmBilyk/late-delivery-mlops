@@ -73,3 +73,39 @@ groups:
           severity: warning
         annotations:
           summary: Last successful batch finished {{ $values.A }} hours ago; check the batch folder and the Airflow sensor.
+
+      # The newest batch run failed (or is stuck). Resolves when a new run succeeds.
+      - uid: batch-failed
+        title: Batch run failed
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: ml-postgres
+            model:
+              refId: A
+              format: table
+              rawQuery: true
+              editorMode: code
+              rawSql: >
+                SELECT CASE WHEN status = 'failed'
+                              OR (status = 'running' AND started_at < now() - interval '1 hour')
+                            THEN 1 ELSE 0 END::float AS failed
+                FROM batch_runs
+                ORDER BY run_id DESC
+                LIMIT 1
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: The newest batch run failed; see the "Batch failures" table and the Airflow task log.

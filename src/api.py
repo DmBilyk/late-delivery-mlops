@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
@@ -41,6 +42,8 @@ class Prediction(BaseModel):
 
 
 state = {}
+# uvicorn's logger, so the lines show up in `docker compose logs api`
+log = logging.getLogger('uvicorn.error')
 
 
 def load_champion():
@@ -83,7 +86,8 @@ def predict(order: Order):
                             state['version'], p_late, state['threshold'])
         finally:
             conn.close()
-    except DatabaseUnavailable:
+    except DatabaseUnavailable as e:
+        log.warning('predict: database unavailable: %s', e)
         raise HTTPException(status_code=503, detail='Database unavailable')
 
     return Prediction(
@@ -103,7 +107,8 @@ def health():
             ping(conn)
         finally:
             conn.close()
-    except DatabaseUnavailable:
+    except DatabaseUnavailable as e:
+        log.warning('health: database unavailable: %s', e)
         return JSONResponse(status_code=503, content={'status': 'unavailable', 'database': 'down'})
     return {'status': 'ok', 'database': 'up', 'model_version': state['version']}
 

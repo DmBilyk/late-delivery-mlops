@@ -27,7 +27,7 @@ Runs `@monthly` from 2018-04 to 2018-08 with catchup. Rerun any month with `-c '
 
 ### Monitoring
 
-Dashboard and alerts are provisioned from `grafana/` and read from SQL views in `sql/views.sql`. Alerts fire when recall for the latest labelled month drops below 0.45, or when no batch has succeeded for 35 days.
+Dashboard and alerts are provisioned from `grafana/` and read from SQL views in `sql/views.sql`. Alerts fire when recall for the latest labelled month drops below 0.45, when the newest batch run failed, or when no batch has succeeded for 35 days.
 
 ## Failure exercises
 
